@@ -1,12 +1,15 @@
 package com.ddnsgeek.ilinpetar.hsltimetable.data;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.RouteDto;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.StopDto;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.StopTimeDto;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.TimetableResponse;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.TripDto;
+import com.ddnsgeek.ilinpetar.hsltimetable.model.Mode;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -15,7 +18,7 @@ import org.junit.Test;
 public class TimetableMapperTest {
 
     private static StopTimeDto time(String route, Long serviceDay, Long arrival, String headsign) {
-        return new StopTimeDto(serviceDay, arrival, headsign, new TripDto(route, "0"));
+        return new StopTimeDto(serviceDay, arrival, false, headsign, new TripDto(route, "0", null));
     }
 
     private static TimetableResponse response(StopDto... stops) {
@@ -52,7 +55,7 @@ public class TimetableMapperTest {
             new StopDto(null, null, null),
             new StopDto("Kamppi", "H1", Arrays.asList(
                 null,
-                new StopTimeDto(1L, 1L, "x", null),
+                new StopTimeDto(1L, 1L, false, "x", null),
                 time("55", null, 1L, "x"),
                 time("55", 1L, null, "x"),
                 time("55", 10L, 5L, null)))
@@ -67,6 +70,20 @@ public class TimetableMapperTest {
         assertEquals(1, departures.size());
         assertEquals("", departures.get(0).headsign());
         assertEquals(15L, departures.get(0).epochSeconds());
+    }
+
+    @Test
+    public void mapsModeAndRealtimeFlag() {
+        var live = new StopTimeDto(0L, 60L, true, "x", new TripDto("55", "0", new RouteDto("TRAM")));
+        var scheduled = new StopTimeDto(0L, 120L, null, "x", new TripDto("55", "0", new RouteDto("SUBWAY")));
+
+        var departures = TimetableMapper.map(response(new StopDto("A", "1", List.of(live, scheduled))),
+            Set.of("55"), 0L).stops().get(0).departures();
+
+        assertEquals(Mode.TRAM, departures.get(0).mode());
+        assertTrue(departures.get(0).realtime());
+        assertEquals(Mode.METRO, departures.get(1).mode());
+        assertFalse(departures.get(1).realtime());
     }
 
     @Test

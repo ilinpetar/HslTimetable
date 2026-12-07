@@ -14,10 +14,14 @@ public final class TimetableQuery {
             stoptimesWithoutPatterns(timeRange: 1800, numberOfDepartures: 10) {
               serviceDay
               realtimeArrival
+              realtime
               headsign
               trip {
                 routeShortName
                 directionId
+                route {
+                  mode
+                }
               }
             }
           }

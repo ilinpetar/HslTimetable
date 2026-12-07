@@ -8,8 +8,12 @@ import java.util.List;
 /** Departures for the selected stops and routes, as of {@code updatedAtMillis}. */
 public record Timetable(List<StopDepartures> stops, long updatedAtMillis) {
 
-    public record Departure(String route, String headsign, long epochSeconds) {
+    public record Departure(String route, Mode mode, String headsign, long epochSeconds, boolean realtime) {
 
+        /** Convenience for a scheduled departure of unknown mode. */
+        public Departure(String route, String headsign, long epochSeconds) {
+            this(route, Mode.OTHER, headsign, epochSeconds, false);
+        }
     }
 
     public record StopDepartures(String name, String code, List<Departure> departures) {

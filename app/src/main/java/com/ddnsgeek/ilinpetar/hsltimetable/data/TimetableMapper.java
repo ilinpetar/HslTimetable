@@ -3,6 +3,7 @@ package com.ddnsgeek.ilinpetar.hsltimetable.data;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.StopDto;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.StopTimeDto;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.TimetableResponse;
+import com.ddnsgeek.ilinpetar.hsltimetable.model.Mode;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable.Departure;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable.StopDepartures;
@@ -32,11 +33,14 @@ public final class TimetableMapper {
         if (stop.stoptimesWithoutPatterns() != null) {
             for (var stopTime : stop.stoptimesWithoutPatterns()) {
                 if (isSelected(stopTime, routes)) {
+                    var route = stopTime.trip().route();
                     departures.add(new Departure(
                         stopTime.trip().routeShortName(),
+                        Mode.fromApi(route == null ? null : route.mode()),
                         stopTime.headsign() == null ? "" : stopTime.headsign(),
                         // serviceDay is midnight (Helsinki) in epoch seconds; arrival can exceed 24h
-                        stopTime.serviceDay() + stopTime.realtimeArrival()));
+                        stopTime.serviceDay() + stopTime.realtimeArrival(),
+                        Boolean.TRUE.equals(stopTime.realtime())));
                 }
             }
         }
