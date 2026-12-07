@@ -15,13 +15,13 @@
   <PreferenceCategory
     app:title="@string/hsl_data_header">
 
-    <com.ddnsgeek.ilinpetar.hsltimetable.preference.SearchableMultiSelectPreference
+    <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
       app:searchEntries="@array/stop_names"
       app:searchEntryValues="@array/stop_codes"
       android:key="multi_select_stops_preference"
       android:title="@string/stops"
       app:summary="@string/stops_desc"/>
-    <com.ddnsgeek.ilinpetar.hsltimetable.preference.SearchableMultiSelectPreference
+    <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
       app:searchEntries="@array/routes"
       app:searchEntryValues="@array/routes"
       android:key="multi_select_routes_preference"

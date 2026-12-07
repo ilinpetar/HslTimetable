@@ -6,13 +6,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /** Departures for the selected stops and routes, as of {@code updatedAtMillis}. */
-public record Timetable(List<Section> sections, long updatedAtMillis) {
+public record Timetable(List<StopDepartures> stops, long updatedAtMillis) {
 
     public record Departure(String route, String headsign, long epochSeconds) {
 
     }
 
-    public record Section(String name, String code, List<Departure> departures) {
+    public record StopDepartures(String name, String code, List<Departure> departures) {
 
     }
 
@@ -21,13 +21,13 @@ public record Timetable(List<Section> sections, long updatedAtMillis) {
     private static final long NOTIFICATION_WINDOW_SECONDS = 900;
 
     public int departureCount() {
-        return sections.stream().mapToInt(section -> section.departures().size()).sum();
+        return stops.stream().mapToInt(section -> section.departures().size()).sum();
     }
 
     /** Compact text for the notification: departures due within the next 15 minutes. */
     public String notificationText(long nowSeconds) {
         var buffer = new StringBuilder();
-        for (var section : sections) {
+        for (var section : stops) {
             var shortName = section.name().substring(0, Math.min(5, section.name().length()));
             for (var departure : section.departures()) {
                 if (departure.epochSeconds() - nowSeconds > NOTIFICATION_WINDOW_SECONDS) {

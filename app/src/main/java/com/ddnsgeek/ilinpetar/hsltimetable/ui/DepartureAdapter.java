@@ -45,7 +45,7 @@ public class DepartureAdapter extends ListAdapter<DepartureAdapter.Row, Recycler
 
     public static List<Row> toRows(Timetable timetable, long nowSeconds) {
         var rows = new ArrayList<Row>();
-        for (var section : timetable.sections()) {
+        for (var section : timetable.stops()) {
             rows.add(new Row(TYPE_HEADER, (section.name() + " " + section.code()).trim(), "", "", "", false));
             if (section.departures().isEmpty()) {
                 rows.add(new Row(TYPE_NONE, section.name() + section.code(), "", "", "", false));

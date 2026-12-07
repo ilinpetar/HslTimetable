@@ -21,4 +21,4 @@
 #-renamesourcefileattribute SourceFile
 # Gson reflects over the API response records
 -keepattributes Signature, RuntimeVisibleAnnotations, AnnotationDefault
--keep class com.ddnsgeek.ilinpetar.hsltimetable.service.GraphQLService$* { *; }
+-keep class com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.** { *; }

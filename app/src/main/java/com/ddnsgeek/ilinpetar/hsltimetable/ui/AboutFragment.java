@@ -1,4 +1,4 @@
-package com.ddnsgeek.ilinpetar.hsltimetable.fragment;
+package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;

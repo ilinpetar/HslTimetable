@@ -8,10 +8,10 @@ import androidx.preference.PreferenceManager;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable.Departure;
-import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable.Section;
+import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable.StopDepartures;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
-import com.ddnsgeek.ilinpetar.hsltimetable.service.ApiClient;
-import com.ddnsgeek.ilinpetar.hsltimetable.service.GraphQLService.HslResponse;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.DigitransitClient;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.TimetableResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,7 +47,7 @@ public final class TimetableRepository {
     private final Context context;
     private final MutableLiveData<UiState> state = new MutableLiveData<>(new UiState(false, null, null));
     private volatile Timetable lastGood;
-    private volatile Call<HslResponse> inFlight;
+    private volatile Call<TimetableResponse> inFlight;
 
     private TimetableRepository(Context context) {
         this.context = context.getApplicationContext();
@@ -88,12 +88,12 @@ public final class TimetableRepository {
             .collect(Collectors.joining(","));
         var key = preferences.getString("subscription_key", "");
 
-        var call = ApiClient.service().obtainTimetables(key, GRAPHQL_QUERY.formatted(stopIds));
+        var call = DigitransitClient.api().fetchDepartures(key, GRAPHQL_QUERY.formatted(stopIds));
         inFlight = call;
         state.postValue(new UiState(true, lastGood, null));
         call.enqueue(new Callback<>() {
             @Override
-            public void onResponse(@NonNull Call<HslResponse> call, @NonNull Response<HslResponse> response) {
+            public void onResponse(@NonNull Call<TimetableResponse> call, @NonNull Response<TimetableResponse> response) {
                 inFlight = null;
                 var body = response.body();
                 if (!response.isSuccessful()) {
@@ -107,7 +107,7 @@ public final class TimetableRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<HslResponse> call, @NonNull Throwable t) {
+            public void onFailure(@NonNull Call<TimetableResponse> call, @NonNull Throwable t) {
                 inFlight = null;
                 if (call.isCanceled()) {
                     return;
@@ -131,8 +131,8 @@ public final class TimetableRepository {
         };
     }
 
-    private static Timetable parse(HslResponse response, Set<String> routes) {
-        var sections = new ArrayList<Section>();
+    private static Timetable parse(TimetableResponse response, Set<String> routes) {
+        var sections = new ArrayList<StopDepartures>();
         for (var stop : response.data().stops()) {
             if (stop == null) {
                 continue;
@@ -151,7 +151,7 @@ public final class TimetableRepository {
                         stopTime.serviceDay() + stopTime.realtimeArrival()));
                 }
             }
-            sections.add(new Section(
+            sections.add(new StopDepartures(
                 stop.name() == null ? "" : stop.name(),
                 stop.code() == null ? "" : stop.code(),
                 departures));

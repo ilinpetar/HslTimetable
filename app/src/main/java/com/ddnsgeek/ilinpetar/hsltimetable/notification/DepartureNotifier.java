@@ -14,14 +14,14 @@ import androidx.core.content.ContextCompat;
 import com.ddnsgeek.ilinpetar.hsltimetable.MainActivity;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
 
-public final class NotificationHelper {
+public final class DepartureNotifier {
 
     public static final int NOTIFICATION_ID = 1;
     private static final String CHANNEL_ID = "HstTimetableNotificationChannel";
 
     private final Context context;
 
-    public NotificationHelper(Context context) {
+    public DepartureNotifier(Context context) {
         this.context = context.getApplicationContext();
     }
 

@@ -12,11 +12,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
-import com.ddnsgeek.ilinpetar.hsltimetable.fragment.AboutFragment;
-import com.ddnsgeek.ilinpetar.hsltimetable.fragment.HomeFragment;
-import com.ddnsgeek.ilinpetar.hsltimetable.fragment.SettingsFragment;
-import com.ddnsgeek.ilinpetar.hsltimetable.notification.NotificationHelper;
-import com.ddnsgeek.ilinpetar.hsltimetable.service.TimetableService;
+import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
+import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
@@ -40,7 +40,7 @@ public class MainActivity extends AppCompatActivity {
             return windowInsets;
         });
 
-        new NotificationHelper(this).createChannel();
+        new DepartureNotifier(this).createChannel();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
@@ -61,8 +61,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // restore the background service (e.g. after a reboot or the system stopping it)
-        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(TimetableService.PREF_KEY, false)) {
-            TimetableService.start(this);
+        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(DepartureUpdateService.PREF_KEY, false)) {
+            DepartureUpdateService.start(this);
         }
 
         // on a fresh start show home (or settings on first run); after recreation the

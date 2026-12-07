@@ -17,20 +17,20 @@ import androidx.lifecycle.Observer;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
-import com.ddnsgeek.ilinpetar.hsltimetable.notification.NotificationHelper;
+import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
 
 /**
  * Keeps the departures notification fresh while the app is closed. Polls only while the screen
  * is on, since nobody can read the notification otherwise.
  */
-public class TimetableService extends Service {
+public class DepartureUpdateService extends Service {
 
     public static final String PREF_KEY = "background_updates";
     private static final long REFRESH_INTERVAL_MS = 30_000;
     private static volatile boolean running;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private NotificationHelper notifications;
+    private DepartureNotifier notifications;
     private TimetableRepository repository;
 
     private final Runnable refreshTask = new Runnable() {
@@ -59,18 +59,18 @@ public class TimetableService extends Service {
     }
 
     public static void start(Context context) {
-        ContextCompat.startForegroundService(context, new Intent(context, TimetableService.class));
+        ContextCompat.startForegroundService(context, new Intent(context, DepartureUpdateService.class));
     }
 
     public static void stop(Context context) {
-        context.stopService(new Intent(context, TimetableService.class));
+        context.stopService(new Intent(context, DepartureUpdateService.class));
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
         running = true;
-        notifications = new NotificationHelper(this);
+        notifications = new DepartureNotifier(this);
         notifications.createChannel();
         repository = TimetableRepository.get(this);
         repository.state().observeForever(observer);
@@ -81,7 +81,7 @@ public class TimetableService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        ServiceCompat.startForeground(this, NotificationHelper.NOTIFICATION_ID,
+        ServiceCompat.startForeground(this, DepartureNotifier.NOTIFICATION_ID,
             notifications.build(getString(R.string.loading), true),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         if (getSystemService(PowerManager.class).isInteractive()) {

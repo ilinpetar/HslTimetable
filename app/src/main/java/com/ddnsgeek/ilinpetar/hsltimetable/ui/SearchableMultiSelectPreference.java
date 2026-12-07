@@ -1,4 +1,4 @@
-package com.ddnsgeek.ilinpetar.hsltimetable.preference;
+package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
 import android.content.Context;
 import android.text.Editable;

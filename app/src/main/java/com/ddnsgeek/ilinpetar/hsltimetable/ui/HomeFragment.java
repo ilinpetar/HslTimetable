@@ -1,4 +1,4 @@
-package com.ddnsgeek.ilinpetar.hsltimetable.fragment;
+package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,9 +17,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
-import com.ddnsgeek.ilinpetar.hsltimetable.notification.NotificationHelper;
-import com.ddnsgeek.ilinpetar.hsltimetable.service.TimetableService;
-import com.ddnsgeek.ilinpetar.hsltimetable.ui.DepartureAdapter;
+import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
+import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import java.util.Date;
 import java.util.List;
 
@@ -30,7 +29,7 @@ public class HomeFragment extends Fragment {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final DepartureAdapter adapter = new DepartureAdapter();
     private TimetableRepository repository;
-    private NotificationHelper notifications;
+    private DepartureNotifier notifications;
 
     private SwipeRefreshLayout swipe;
     private ProgressBar progress;
@@ -59,7 +58,7 @@ public class HomeFragment extends Fragment {
         list.setAdapter(adapter);
 
         repository = TimetableRepository.get(requireContext());
-        notifications = new NotificationHelper(requireContext());
+        notifications = new DepartureNotifier(requireContext());
         swipe.setOnRefreshListener(repository::refresh);
         repository.state().observe(getViewLifecycleOwner(), this::render);
         return view;
@@ -98,7 +97,7 @@ public class HomeFragment extends Fragment {
                 rows = DepartureAdapter.toRows(timetable, now);
             }
             // while the service runs it owns the notification
-            if (!state.loading() && state.error() == null && !TimetableService.isRunning()) {
+            if (!state.loading() && state.error() == null && !DepartureUpdateService.isRunning()) {
                 notifications.show(timetable.notificationText(now), false);
             }
         } else if (state.error() != null) {
