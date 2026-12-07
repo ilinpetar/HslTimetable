@@ -41,6 +41,7 @@ public final class DepartureNotifier {
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.icon_bus_alert)
+            .setColor(context.getColor(R.color.hsl_blue))
             .setContentTitle(context.getString(R.string.channel_description))
             .setContentText(content)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(content))

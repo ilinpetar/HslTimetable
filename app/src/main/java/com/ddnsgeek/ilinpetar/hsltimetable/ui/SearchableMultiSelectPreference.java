@@ -5,19 +5,22 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.ChoiceList;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -39,6 +42,7 @@ public class SearchableMultiSelectPreference extends Preference {
         assetName = a.getString(R.styleable.SearchableMultiSelectPreference_searchAsset);
         a.recycle();
         baseSummary = getSummary();
+        setLayoutResource(R.layout.preference_searchable);
     }
 
     // loaded on first use so settings only pay for the asset when a list is shown or summarised
@@ -59,19 +63,31 @@ public class SearchableMultiSelectPreference extends Preference {
         updateSummary();
     }
 
+    // the hint is shown while nothing is selected; selected items are shown as chips instead
     private void updateSummary() {
+        setSummary(selected.isEmpty() ? baseSummary : null);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+        super.onBindViewHolder(holder);
+        ChipGroup chips = (ChipGroup) holder.findViewById(R.id.chips);
+        chips.removeAllViews();
+        chips.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
         if (selected.isEmpty()) {
-            setSummary(baseSummary);
             return;
         }
         var all = choices();
-        var labels = new ArrayList<String>();
         for (int i = 0; i < all.size(); i++) {
             if (selected.contains(all.value(i))) {
-                labels.add(all.label(i));
+                var chip = new Chip(getContext());
+                chip.setText(all.label(i));
+                chip.setClickable(false);
+                chip.setCheckable(false);
+                chip.setEnsureMinTouchTargetSize(false);
+                chips.addView(chip);
             }
         }
-        setSummary(String.join(", ", labels));
     }
 
     @Override
@@ -108,6 +124,7 @@ public class SearchableMultiSelectPreference extends Preference {
                     selected = working;
                     persistStringSet(selected);
                     updateSummary();
+                    notifyChanged();
                 }
             })
             .setNeutralButton(R.string.clear_all, null)

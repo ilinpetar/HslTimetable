@@ -6,8 +6,8 @@
     app:title="@string/api_header">
 
     <EditTextPreference
+      app:icon="@drawable/ic_pref_key"
       app:key="subscription_key"
-      app:summary="@string/subscription_key_desc"
       app:title="@string/subscription_key"/>
 
   </PreferenceCategory>
@@ -16,11 +16,13 @@
     app:title="@string/hsl_data_header">
 
     <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
+      app:icon="@drawable/ic_pref_bus"
       app:searchAsset="stops.tsv"
       android:key="multi_select_stops_preference"
       android:title="@string/stops"
       app:summary="@string/stops_desc"/>
     <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
+      app:icon="@drawable/ic_pref_route"
       app:searchAsset="routes.txt"
       android:key="multi_select_routes_preference"
       android:title="@string/routes"
@@ -33,6 +35,7 @@
 
     <SwitchPreferenceCompat
       app:defaultValue="false"
+      app:icon="@drawable/ic_pref_notifications"
       app:key="background_updates"
       app:summary="@string/background_updates_desc"
       app:title="@string/background_updates"/>

@@ -13,8 +13,8 @@ android {
         applicationId = "com.ddnsgeek.ilinpetar.hsltimetable"
         minSdk = 35
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.2.4"
+        versionCode = 10
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

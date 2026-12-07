@@ -16,6 +16,7 @@ import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
@@ -102,6 +103,9 @@ public class MainActivity extends AppCompatActivity {
      */
     private void selectTab(int menuId) {
         currentTab = menuId;
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setTitle(menuId == R.id.btnSettings ? R.string.settings
+            : menuId == R.id.btnAbout ? R.string.about : R.string.title_departures);
         var visibleTag = tagFor(menuId);
         var fragmentManager = getSupportFragmentManager();
         var transaction = fragmentManager.beginTransaction().setReorderingAllowed(true);
