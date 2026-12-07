@@ -14,8 +14,6 @@ import androidx.fragment.app.Fragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
-import com.ddnsgeek.ilinpetar.hsltimetable.data.Prefs;
-import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
 import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -40,7 +38,6 @@ public class MainActivity extends AppCompatActivity {
             return windowInsets;
         });
 
-        new DepartureNotifier(this).createChannel();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
@@ -60,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
         bottomNavigationView.setOnItemReselectedListener(item -> {
         });
 
-        var prefs = new Prefs(this);
+        var prefs = AppContainer.from(this).prefs();
         // restore the background service (e.g. after a reboot or the system stopping it)
         if (prefs.backgroundUpdates()) {
             DepartureUpdateService.start(this);

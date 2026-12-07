@@ -6,15 +6,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.PowerManager;
 import androidx.annotation.NonNull;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.Observer;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
+import com.ddnsgeek.ilinpetar.hsltimetable.AppContainer;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.RefreshLoop;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
 import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
@@ -26,20 +26,11 @@ import com.ddnsgeek.ilinpetar.hsltimetable.ui.ErrorMessages;
  */
 public class DepartureUpdateService extends Service {
 
-    private static final long REFRESH_INTERVAL_MS = 30_000;
     private static volatile boolean running;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private DepartureNotifier notifications;
     private TimetableRepository repository;
-
-    private final Runnable refreshTask = new Runnable() {
-        @Override
-        public void run() {
-            repository.refresh();
-            handler.postDelayed(this, REFRESH_INTERVAL_MS);
-        }
-    };
+    private RefreshLoop refreshLoop;
 
     private final Observer<UiState> observer = this::onState;
 
@@ -47,9 +38,9 @@ public class DepartureUpdateService extends Service {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-                startPolling();
+                refreshLoop.start();
             } else {
-                stopPolling();
+                refreshLoop.stop();
             }
         }
     };
@@ -70,9 +61,10 @@ public class DepartureUpdateService extends Service {
     public void onCreate() {
         super.onCreate();
         running = true;
-        notifications = new DepartureNotifier(this);
-        notifications.createChannel();
-        repository = TimetableRepository.get(this);
+        var container = AppContainer.from(this);
+        notifications = container.notifier();
+        repository = container.repository();
+        refreshLoop = new RefreshLoop(repository);
         repository.state().observeForever(observer);
         var filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -85,18 +77,9 @@ public class DepartureUpdateService extends Service {
             notifications.build(getString(R.string.loading), true),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         if (getSystemService(PowerManager.class).isInteractive()) {
-            startPolling();
+            refreshLoop.start();
         }
         return START_STICKY;
-    }
-
-    private void startPolling() {
-        handler.removeCallbacks(refreshTask);
-        handler.post(refreshTask);
-    }
-
-    private void stopPolling() {
-        handler.removeCallbacks(refreshTask);
     }
 
     private void onState(@NonNull UiState state) {
@@ -110,7 +93,7 @@ public class DepartureUpdateService extends Service {
 
     @Override
     public void onDestroy() {
-        stopPolling();
+        refreshLoop.stop();
         unregisterReceiver(screenReceiver);
         repository.state().removeObserver(observer);
         running = false;

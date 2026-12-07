@@ -1,8 +1,6 @@
 package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
@@ -16,6 +14,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
+import com.ddnsgeek.ilinpetar.hsltimetable.AppContainer;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.RefreshLoop;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
 import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
@@ -25,26 +25,16 @@ import java.util.List;
 
 public class HomeFragment extends Fragment {
 
-    private static final long REFRESH_INTERVAL_MS = 30_000;
-
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private final DepartureAdapter adapter = new DepartureAdapter();
     private TimetableRepository repository;
     private DepartureNotifier notifications;
+    private RefreshLoop refreshLoop;
 
     private SwipeRefreshLayout swipe;
     private ProgressBar progress;
     private TextView banner;
     private TextView updated;
     private TextView empty;
-
-    private final Runnable refreshTask = new Runnable() {
-        @Override
-        public void run() {
-            repository.refresh();
-            handler.postDelayed(this, REFRESH_INTERVAL_MS);
-        }
-    };
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -58,8 +48,10 @@ public class HomeFragment extends Fragment {
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
 
-        repository = TimetableRepository.get(requireContext());
-        notifications = new DepartureNotifier(requireContext());
+        var appContainer = AppContainer.from(requireContext());
+        repository = appContainer.repository();
+        notifications = appContainer.notifier();
+        refreshLoop = new RefreshLoop(repository);
         swipe.setOnRefreshListener(repository::refresh);
         repository.state().observe(getViewLifecycleOwner(), this::render);
         return view;
@@ -118,12 +110,12 @@ public class HomeFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        handler.post(refreshTask);
+        refreshLoop.start();
     }
 
     @Override
     public void onStop() {
-        handler.removeCallbacks(refreshTask);
+        refreshLoop.stop();
         super.onStop();
     }
 }

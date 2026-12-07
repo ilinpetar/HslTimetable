@@ -1,11 +1,9 @@
 package com.ddnsgeek.ilinpetar.hsltimetable.data;
 
-import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.DigitransitApi;
-import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.DigitransitClient;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.TimetableQuery;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.remote.dto.TimetableResponse;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.LoadError;
@@ -18,31 +16,15 @@ import retrofit2.Response;
 /** Single source of truth shared by the Home screen and the background service. */
 public final class TimetableRepository {
 
-    private static volatile TimetableRepository instance;
-
     private final Prefs prefs;
     private final DigitransitApi api;
     private final MutableLiveData<UiState> state = new MutableLiveData<>(new UiState(false, null, null));
     private volatile Timetable lastGood;
     private volatile Call<TimetableResponse> inFlight;
 
-    TimetableRepository(Prefs prefs, DigitransitApi api) {
+    public TimetableRepository(Prefs prefs, DigitransitApi api) {
         this.prefs = prefs;
         this.api = api;
-    }
-
-    public static TimetableRepository get(Context context) {
-        var local = instance;
-        if (local == null) {
-            synchronized (TimetableRepository.class) {
-                local = instance;
-                if (local == null) {
-                    local = new TimetableRepository(new Prefs(context.getApplicationContext()), DigitransitClient.api());
-                    instance = local;
-                }
-            }
-        }
-        return local;
     }
 
     public LiveData<UiState> state() {
