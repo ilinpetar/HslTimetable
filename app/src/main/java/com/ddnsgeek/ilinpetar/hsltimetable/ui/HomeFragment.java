@@ -2,13 +2,16 @@ package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
 import android.os.Bundle;
 import android.text.format.DateFormat;
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -17,9 +20,11 @@ import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.AppContainer;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.RefreshLoop;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
+import com.ddnsgeek.ilinpetar.hsltimetable.model.LoadError;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
 import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
 import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
+import com.google.android.material.color.MaterialColors;
 import java.util.Date;
 import java.util.List;
 
@@ -34,7 +39,11 @@ public class HomeFragment extends Fragment {
     private ProgressBar progress;
     private TextView banner;
     private TextView updated;
-    private TextView empty;
+    private View stateView;
+    private ImageView stateIcon;
+    private TextView stateTitle;
+    private TextView stateMessage;
+    private Button stateAction;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -43,7 +52,11 @@ public class HomeFragment extends Fragment {
         progress = view.findViewById(R.id.progress);
         banner = view.findViewById(R.id.bannerText);
         updated = view.findViewById(R.id.updatedText);
-        empty = view.findViewById(R.id.emptyText);
+        stateView = view.findViewById(R.id.stateView);
+        stateIcon = view.findViewById(R.id.stateIcon);
+        stateTitle = view.findViewById(R.id.stateTitle);
+        stateMessage = view.findViewById(R.id.stateMessage);
+        stateAction = view.findViewById(R.id.stateAction);
         RecyclerView list = view.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
@@ -52,14 +65,11 @@ public class HomeFragment extends Fragment {
         repository = appContainer.repository();
         notifications = appContainer.notifier();
         refreshLoop = new RefreshLoop(repository);
+        swipe.setColorSchemeColors(MaterialColors.getColor(view, androidx.appcompat.R.attr.colorPrimary));
+        swipe.setProgressBackgroundColorSchemeColor(MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainerHigh));
         swipe.setOnRefreshListener(repository::refresh);
         repository.state().observe(getViewLifecycleOwner(), this::render);
         return view;
-    }
-
-    private static String relativeTime(long departureEpochSeconds, long nowSeconds) {
-        return DateUtils.getRelativeTimeSpanString(departureEpochSeconds * 1000L, nowSeconds * 1000L,
-            DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString();
     }
 
     private void render(UiState state) {
@@ -86,24 +96,60 @@ public class HomeFragment extends Fragment {
             updated.setVisibility(View.GONE);
         }
 
-        List<Row> rows = List.of();
-        String emptyMessage = null;
+        List<StopCard> cards = List.of();
         if (hasData) {
             if (timetable.departureCount() == 0) {
-                emptyMessage = getString(R.string.no_departures);
+                showState(R.drawable.ic_state_bus, R.string.state_no_departures_title,
+                    getString(R.string.state_no_departures_message), 0, null);
             } else {
-                rows = DepartureRows.build(timetable, now, HomeFragment::relativeTime);
+                hideState();
+                cards = DepartureRows.build(timetable, now);
             }
             // while the service runs it owns the notification
             if (!state.loading() && state.error() == null && !DepartureUpdateService.isRunning()) {
                 notifications.show(timetable.notificationText(now), false);
             }
         } else if (state.error() != null) {
-            emptyMessage = ErrorMessages.text(requireContext(), state.error());
+            showErrorState(state.error());
+        } else {
+            hideState();
         }
-        adapter.submitList(rows);
-        empty.setVisibility(emptyMessage == null ? View.GONE : View.VISIBLE);
-        empty.setText(emptyMessage);
+        adapter.submitList(cards);
+    }
+
+    private void showErrorState(LoadError error) {
+        var message = ErrorMessages.text(requireContext(), error);
+        switch (error.kind()) {
+            case NOT_CONFIGURED -> showState(R.drawable.ic_state_setup, R.string.state_setup_title, message,
+                R.string.action_open_settings, this::openSettings);
+            case BAD_KEY -> showState(R.drawable.ic_state_error, R.string.state_key_title, message,
+                R.string.action_open_settings, this::openSettings);
+            default -> showState(R.drawable.ic_state_error, R.string.state_error_title, message,
+                R.string.action_retry, repository::refresh);
+        }
+    }
+
+    private void showState(@DrawableRes int icon, @StringRes int title, String message,
+                           @StringRes int actionLabel, Runnable action) {
+        stateIcon.setImageResource(icon);
+        stateTitle.setText(title);
+        stateMessage.setText(message);
+        stateAction.setVisibility(action == null ? View.GONE : View.VISIBLE);
+        if (action != null) {
+            stateAction.setText(actionLabel);
+            stateAction.setOnClickListener(v -> action.run());
+        }
+        stateView.setVisibility(View.VISIBLE);
+    }
+
+    private void hideState() {
+        stateView.setVisibility(View.GONE);
+    }
+
+    private void openSettings() {
+        if (requireActivity() instanceof TabNavigator navigator) {
+            navigator.showSettings();
+        }
     }
 
     // refresh while visible only; stop polling as soon as the user leaves the screen

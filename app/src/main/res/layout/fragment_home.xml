@@ -10,8 +10,12 @@
     android:id="@+id/bannerText"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/colorErrorContainer"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/bg_banner"
     android:padding="12dp"
+    android:textAppearance="?attr/textAppearanceBodyMedium"
     android:textColor="?attr/colorOnErrorContainer"
     android:visibility="gone"/>
 
@@ -19,10 +23,12 @@
     android:id="@+id/updatedText"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="16dp"
-    android:textAppearance="?attr/textAppearanceBodySmall"
+    android:paddingStart="20dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="4dp"
+    android:textAppearance="?attr/textAppearanceLabelMedium"
+    android:textColor="?attr/colorOnSurfaceVariant"
     android:visibility="gone"/>
 
   <FrameLayout
@@ -39,18 +45,50 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="8dp"/>
+        android:paddingBottom="12dp"/>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <TextView
-      android:id="@+id/emptyText"
+    <LinearLayout
+      android:id="@+id/stateView"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_gravity="center"
-      android:gravity="center"
+      android:gravity="center_horizontal"
+      android:orientation="vertical"
       android:padding="32dp"
-      android:textAppearance="?attr/textAppearanceBodyLarge"
-      android:visibility="gone"/>
+      android:visibility="gone">
+
+      <ImageView
+        android:id="@+id/stateIcon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:importantForAccessibility="no"/>
+
+      <TextView
+        android:id="@+id/stateTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+      <TextView
+        android:id="@+id/stateMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/stateAction"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:visibility="gone"/>
+    </LinearLayout>
 
     <ProgressBar
       android:id="@+id/progress"

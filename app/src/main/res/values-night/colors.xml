@@ -31,5 +31,5 @@
   <color name="md_on_surface_inverse">#2E3135</color>
   <color name="md_primary_inverse">#007AC9</color>
   <color name="departure_soon">#FF8A80</color>
-  <color name="departure_later">#81C784</color>
+  <color name="live_dot">#81C784</color>
 </resources>

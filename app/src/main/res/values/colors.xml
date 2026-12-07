@@ -34,5 +34,12 @@
   <color name="md_on_surface_inverse">#EFF0F7</color>
   <color name="md_primary_inverse">#9FCAFF</color>
   <color name="departure_soon">#D32F2F</color>
-  <color name="departure_later">#2E7D32</color>
+  <color name="live_dot">#2E7D32</color>
+  <!-- route badge colours, after the HSL signs; white text on all of them -->
+  <color name="mode_bus">#007AC9</color>
+  <color name="mode_tram">#00985F</color>
+  <color name="mode_metro">#D9501A</color>
+  <color name="mode_train">#8C4799</color>
+  <color name="mode_ferry">#007F9E</color>
+  <color name="mode_other">#5F6B78</color>
 </resources>

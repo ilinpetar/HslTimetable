@@ -14,12 +14,13 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.Lifecycle;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.ui.TabNavigator;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements TabNavigator {
 
     private static final String TAG_HOME = "home";
     private static final String TAG_SETTINGS = "settings";
@@ -88,6 +89,11 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_TAB, currentTab);
+    }
+
+    @Override
+    public void showSettings() {
+        ((BottomNavigationView) findViewById(R.id.bottomNavigationView)).setSelectedItemId(R.id.btnSettings);
     }
 
     private static String tagFor(int menuId) {

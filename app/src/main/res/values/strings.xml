@@ -32,7 +32,16 @@
   <string name="loading">Loading…</string>
   <string name="updated_at">Updated %1$s</string>
   <string name="refresh_failed">Couldn\'t refresh: %1$s. Showing older data.</string>
-  <string name="no_departures">No departures in the next 30 minutes</string>
+  <string name="state_no_departures_title">No departures</string>
+  <string name="state_no_departures_message">Nothing is due in the next 30 minutes for your selected stops and routes.</string>
+  <string name="state_setup_title">Set up your stops</string>
+  <string name="state_key_title">Subscription key problem</string>
+  <string name="state_error_title">Can\'t load departures</string>
+  <string name="action_retry">Retry</string>
+  <string name="action_open_settings">Open settings</string>
+  <string name="time_now">Now</string>
+  <string name="time_minutes">%d min</string>
+  <string name="live">Live</string>
   <string name="no_departures_stop">No departures</string>
   <string name="no_departures_soon">No departures in the next 15 minutes</string>
   <string name="error_not_configured">Select your stops and routes in Settings</string>
