@@ -13,6 +13,7 @@ public final class Prefs {
     public static final String KEY_STOPS = "multi_select_stops_preference";
     public static final String KEY_ROUTES = "multi_select_routes_preference";
     public static final String KEY_BACKGROUND_UPDATES = "background_updates";
+    public static final String KEY_THEME = "theme";
 
     private final SharedPreferences preferences;
 
@@ -39,6 +40,11 @@ public final class Prefs {
 
     public boolean isConfigured() {
         return !stops().isEmpty() && !routes().isEmpty();
+    }
+
+    /** "system", "light" or "dark". */
+    public String theme() {
+        return preferences.getString(KEY_THEME, "system");
     }
 
     public boolean backgroundUpdates() {

@@ -51,6 +51,13 @@
   <string name="error_network">No connection</string>
   <string name="error_unknown">Something went wrong</string>
 
+  <!-- Appearance -->
+  <string name="appearance_header">Appearance</string>
+  <string name="theme">Theme</string>
+  <string name="theme_system">System default</string>
+  <string name="theme_light">Light</string>
+  <string name="theme_dark">Dark</string>
+
   <!-- Background updates -->
   <string name="notifications_header">Notification</string>
   <string name="background_updates">Update in background</string>

@@ -31,6 +31,21 @@
   </PreferenceCategory>
 
   <PreferenceCategory
+    app:title="@string/appearance_header">
+
+    <ListPreference
+      app:defaultValue="system"
+      app:dialogTitle="@string/theme"
+      app:entries="@array/theme_entries"
+      app:entryValues="@array/theme_values"
+      app:icon="@drawable/ic_pref_theme"
+      app:key="theme"
+      app:title="@string/theme"
+      app:useSimpleSummaryProvider="true"/>
+
+  </PreferenceCategory>
+
+  <PreferenceCategory
     app:title="@string/notifications_header">
 
     <SwitchPreferenceCompat
