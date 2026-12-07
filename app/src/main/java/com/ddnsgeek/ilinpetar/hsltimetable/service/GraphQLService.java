@@ -13,7 +13,7 @@ public interface GraphQLService {
 
     }
 
-    record StopTime(Long realtimeArrival, String headsign, Trip trip) {
+    record StopTime(Long serviceDay, Long realtimeArrival, String headsign, Trip trip) {
 
     }
 

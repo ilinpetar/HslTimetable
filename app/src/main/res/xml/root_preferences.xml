@@ -15,18 +15,29 @@
   <PreferenceCategory
     app:title="@string/hsl_data_header">
 
-    <MultiSelectListPreference
-      android:entries="@array/stop_names"
-      android:entryValues="@array/stop_codes"
+    <com.ddnsgeek.ilinpetar.hsltimetable.preference.SearchableMultiSelectPreference
+      app:searchEntries="@array/stop_names"
+      app:searchEntryValues="@array/stop_codes"
       android:key="multi_select_stops_preference"
       android:title="@string/stops"
       app:summary="@string/stops_desc"/>
-    <MultiSelectListPreference
-      android:entries="@array/routes"
-      android:entryValues="@array/routes"
+    <com.ddnsgeek.ilinpetar.hsltimetable.preference.SearchableMultiSelectPreference
+      app:searchEntries="@array/routes"
+      app:searchEntryValues="@array/routes"
       android:key="multi_select_routes_preference"
       android:title="@string/routes"
       app:summary="@string/routes_desc"/>
+
+  </PreferenceCategory>
+
+  <PreferenceCategory
+    app:title="@string/notifications_header">
+
+    <SwitchPreferenceCompat
+      app:defaultValue="false"
+      app:key="background_updates"
+      app:summary="@string/background_updates_desc"
+      app:title="@string/background_updates"/>
 
   </PreferenceCategory>
 </PreferenceScreen>

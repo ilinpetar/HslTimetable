@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <declare-styleable name="SearchableMultiSelectPreference">
+    <attr name="searchEntries" format="reference"/>
+    <attr name="searchEntryValues" format="reference"/>
+  </declare-styleable>
+</resources>

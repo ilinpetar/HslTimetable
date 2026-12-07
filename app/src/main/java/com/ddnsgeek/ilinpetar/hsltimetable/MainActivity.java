@@ -1,83 +1,76 @@
 package com.ddnsgeek.ilinpetar.hsltimetable;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
-import com.ddnsgeek.ilinpetar.hsltimetable.client.HslTimetable;
 import com.ddnsgeek.ilinpetar.hsltimetable.fragment.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.fragment.HomeFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.fragment.SettingsFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.notification.NotificationHelper;
+import com.ddnsgeek.ilinpetar.hsltimetable.service.TimetableService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String CHANNEL_ID = "HstTimetableNotificationChannel";
+    private final androidx.activity.result.ActivityResultLauncher<String> notificationPermission =
+        registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+        });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // notification channel
-        var name = getString(R.string.channel_name);
-        var description = getString(R.string.channel_description);
-        var importance = NotificationManager.IMPORTANCE_HIGH;
-        var channel = new NotificationChannel(CHANNEL_ID, name, importance);
-        channel.setDescription(description);
-        // Register the channel with the system; you can't change the importance
-        // or other notification behaviors after this.
-        var notificationManager = getSystemService(NotificationManager.class);
-        notificationManager.createNotificationChannel(channel);
+        // targetSdk 35 draws edge-to-edge: keep content clear of the status bar and cutouts
+        // (the bottom navigation bar handles the navigation-bar inset itself)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, 0);
+            return windowInsets;
+        });
 
-        // notifications builder
-        var builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.icon_bus_alert)
-            .setContentTitle(getString(R.string.channel_description))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setSilent(true);
+        new NotificationHelper(this).createChannel();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
 
-        // start a thread that retrieves GraphQL data every 10 seconds
-        var handler = new Handler(Looper.getMainLooper());
-        var hslTimetable = new HslTimetable(this);
-
-        // create bottom navigation menu
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
-        var homeFragment = new HomeFragment(hslTimetable, builder);
-        var settingsFragment = new SettingsFragment();
-        var aboutFragment = new AboutFragment();
-
-        setCurrentFragment(homeFragment);
-
         bottomNavigationView.setOnItemSelectedListener(item -> {
             if (R.id.btnHome == item.getItemId()) {
-                setCurrentFragment(homeFragment);
+                setCurrentFragment(new HomeFragment());
             } else if (R.id.btnSettings == item.getItemId()) {
-                setCurrentFragment(settingsFragment);
+                setCurrentFragment(new SettingsFragment());
             } else if (R.id.btnAbout == item.getItemId()) {
-                setCurrentFragment(aboutFragment);
+                setCurrentFragment(new AboutFragment());
             }
             return true;
         });
-        // open settings screen on first run
-        var preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        if (preferences.getAll().isEmpty()) {
-            setCurrentFragment(settingsFragment);
+        bottomNavigationView.setOnItemReselectedListener(item -> {
+        });
+
+        // restore the background service (e.g. after a reboot or the system stopping it)
+        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(TimetableService.PREF_KEY, false)) {
+            TimetableService.start(this);
         }
 
-        var runnable = new Runnable() {
-            @Override
-            public void run() {
-                homeFragment.refresh();
-                handler.postDelayed(this, 10000);
-            }
-        };
-        handler.post(runnable);
+        // on a fresh start show home (or settings on first run); after recreation the
+        // FragmentManager restores the previous fragment itself
+        if (savedInstanceState == null) {
+            var firstRun = PreferenceManager.getDefaultSharedPreferences(this).getAll().isEmpty();
+            setCurrentFragment(firstRun ? new SettingsFragment() : new HomeFragment());
+        }
     }
 
     private void setCurrentFragment(Fragment fragment) {
