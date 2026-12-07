@@ -18,6 +18,7 @@ import com.ddnsgeek.ilinpetar.hsltimetable.R;
 import com.ddnsgeek.ilinpetar.hsltimetable.data.TimetableRepository;
 import com.ddnsgeek.ilinpetar.hsltimetable.model.UiState;
 import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
+import com.ddnsgeek.ilinpetar.hsltimetable.ui.ErrorMessages;
 
 /**
  * Keeps the departures notification fresh while the app is closed. Polls only while the screen
@@ -25,7 +26,6 @@ import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
  */
 public class DepartureUpdateService extends Service {
 
-    public static final String PREF_KEY = "background_updates";
     private static final long REFRESH_INTERVAL_MS = 30_000;
     private static volatile boolean running;
 
@@ -104,7 +104,7 @@ public class DepartureUpdateService extends Service {
             var text = state.timetable().notificationText(System.currentTimeMillis() / 1000);
             notifications.show(text.isEmpty() ? getString(R.string.no_departures_soon) : text, true);
         } else if (state.timetable() == null && state.error() != null) {
-            notifications.show(state.error(), true);
+            notifications.show(ErrorMessages.text(this, state.error()), true);
         }
     }
 

@@ -11,10 +11,10 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.preference.PreferenceManager;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.Prefs;
 import com.ddnsgeek.ilinpetar.hsltimetable.notification.DepartureNotifier;
 import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -60,15 +60,16 @@ public class MainActivity extends AppCompatActivity {
         bottomNavigationView.setOnItemReselectedListener(item -> {
         });
 
+        var prefs = new Prefs(this);
         // restore the background service (e.g. after a reboot or the system stopping it)
-        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(DepartureUpdateService.PREF_KEY, false)) {
+        if (prefs.backgroundUpdates()) {
             DepartureUpdateService.start(this);
         }
 
         // on a fresh start show home (or settings on first run); after recreation the
         // FragmentManager restores the previous fragment itself
         if (savedInstanceState == null) {
-            var firstRun = PreferenceManager.getDefaultSharedPreferences(this).getAll().isEmpty();
+            var firstRun = !prefs.hasAnySetting();
             setCurrentFragment(firstRun ? new SettingsFragment() : new HomeFragment());
         }
     }

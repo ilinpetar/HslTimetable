@@ -37,6 +37,7 @@
   <string name="error_rate_limited">Too many requests, will retry shortly</string>
   <string name="error_empty_response">Empty response from server</string>
   <string name="error_network">No connection</string>
+  <string name="error_unknown">Something went wrong</string>
 
   <!-- Background updates -->
   <string name="notifications_header">Notification</string>

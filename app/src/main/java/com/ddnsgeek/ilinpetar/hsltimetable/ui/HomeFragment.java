@@ -77,7 +77,7 @@ public class HomeFragment extends Fragment {
         var showBanner = hasData && state.error() != null;
         banner.setVisibility(showBanner ? View.VISIBLE : View.GONE);
         if (showBanner) {
-            banner.setText(getString(R.string.refresh_failed, state.error()));
+            banner.setText(getString(R.string.refresh_failed, ErrorMessages.text(requireContext(), state.error())));
         }
 
         if (hasData) {
@@ -101,7 +101,7 @@ public class HomeFragment extends Fragment {
                 notifications.show(timetable.notificationText(now), false);
             }
         } else if (state.error() != null) {
-            emptyMessage = state.error();
+            emptyMessage = ErrorMessages.text(requireContext(), state.error());
         }
         adapter.submitList(rows);
         empty.setVisibility(emptyMessage == null ? View.GONE : View.VISIBLE);
