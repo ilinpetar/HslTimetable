@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,6 +65,11 @@ public class HomeFragment extends Fragment {
         return view;
     }
 
+    private static String relativeTime(long departureEpochSeconds, long nowSeconds) {
+        return DateUtils.getRelativeTimeSpanString(departureEpochSeconds * 1000L, nowSeconds * 1000L,
+            DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString();
+    }
+
     private void render(UiState state) {
         var timetable = state.timetable();
         var hasData = timetable != null;
@@ -88,13 +94,13 @@ public class HomeFragment extends Fragment {
             updated.setVisibility(View.GONE);
         }
 
-        List<DepartureAdapter.Row> rows = List.of();
+        List<Row> rows = List.of();
         String emptyMessage = null;
         if (hasData) {
             if (timetable.departureCount() == 0) {
                 emptyMessage = getString(R.string.no_departures);
             } else {
-                rows = DepartureAdapter.toRows(timetable, now);
+                rows = DepartureRows.build(timetable, now, HomeFragment::relativeTime);
             }
             // while the service runs it owns the notification
             if (!state.loading() && state.error() == null && !DepartureUpdateService.isRunning()) {

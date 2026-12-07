@@ -1,6 +1,5 @@
 package com.ddnsgeek.ilinpetar.hsltimetable.ui;
 
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,30 +9,22 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
-import com.ddnsgeek.ilinpetar.hsltimetable.model.Timetable;
-import java.util.ArrayList;
-import java.util.List;
 
-import static android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE;
-import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
+public class DepartureAdapter extends ListAdapter<Row, RecyclerView.ViewHolder> {
 
-public class DepartureAdapter extends ListAdapter<DepartureAdapter.Row, RecyclerView.ViewHolder> {
-
-    public static final int TYPE_HEADER = 0;
-    public static final int TYPE_DEPARTURE = 1;
-    public static final int TYPE_NONE = 2;
-
-    /** One list line. Text is precomputed so DiffUtil can detect when a label changes. */
-    public record Row(int type, String title, String route, String headsign, String time, boolean urgent) {
-
-    }
+    private static final int TYPE_HEADER = 0;
+    private static final int TYPE_DEPARTURE = 1;
+    private static final int TYPE_NONE = 2;
 
     public DepartureAdapter() {
         super(new DiffUtil.ItemCallback<>() {
             @Override
             public boolean areItemsTheSame(@NonNull Row a, @NonNull Row b) {
-                return a.type() == b.type() && a.title().equals(b.title())
-                    && a.route().equals(b.route()) && a.headsign().equals(b.headsign());
+                if (a instanceof Row.Departure x && b instanceof Row.Departure y) {
+                    return x.stopId().equals(y.stopId()) && x.route().equals(y.route())
+                        && x.headsign().equals(y.headsign());
+                }
+                return a.getClass() == b.getClass() && a.stopId().equals(b.stopId());
             }
 
             @Override
@@ -43,55 +34,39 @@ public class DepartureAdapter extends ListAdapter<DepartureAdapter.Row, Recycler
         });
     }
 
-    public static List<Row> toRows(Timetable timetable, long nowSeconds) {
-        var rows = new ArrayList<Row>();
-        for (var section : timetable.stops()) {
-            rows.add(new Row(TYPE_HEADER, (section.name() + " " + section.code()).trim(), "", "", "", false));
-            if (section.departures().isEmpty()) {
-                rows.add(new Row(TYPE_NONE, section.name() + section.code(), "", "", "", false));
-            }
-            for (var departure : section.departures()) {
-                rows.add(new Row(TYPE_DEPARTURE, section.name() + section.code(), departure.route(),
-                    departure.headsign(),
-                    DateUtils.getRelativeTimeSpanString(departure.epochSeconds() * 1000L, nowSeconds * 1000L,
-                        MINUTE_IN_MILLIS, FORMAT_ABBREV_RELATIVE).toString(),
-                    departure.epochSeconds() - nowSeconds < 300));
-            }
-        }
-        return rows;
-    }
-
     @Override
     public int getItemViewType(int position) {
-        return getItem(position).type();
+        var row = getItem(position);
+        if (row instanceof Row.Header) {
+            return TYPE_HEADER;
+        }
+        return row instanceof Row.Departure ? TYPE_DEPARTURE : TYPE_NONE;
     }
 
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         var inflater = LayoutInflater.from(parent.getContext());
-        return switch (viewType) {
-            case TYPE_HEADER -> new Holder(inflater.inflate(R.layout.item_header, parent, false));
-            case TYPE_DEPARTURE -> new Holder(inflater.inflate(R.layout.item_departure, parent, false));
-            default -> new Holder(inflater.inflate(R.layout.item_none, parent, false));
+        var layout = switch (viewType) {
+            case TYPE_HEADER -> R.layout.item_header;
+            case TYPE_DEPARTURE -> R.layout.item_departure;
+            default -> R.layout.item_none;
         };
+        return new Holder(inflater.inflate(layout, parent, false));
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         var row = getItem(position);
         var view = holder.itemView;
-        switch (row.type()) {
-            case TYPE_HEADER -> ((TextView) view).setText(row.title());
-            case TYPE_DEPARTURE -> {
-                ((TextView) view.findViewById(R.id.route)).setText(row.route());
-                ((TextView) view.findViewById(R.id.headsign)).setText(row.headsign());
-                TextView time = view.findViewById(R.id.time);
-                time.setText(row.time());
-                time.setTextColor(view.getContext().getColor(row.urgent() ? R.color.departure_soon : R.color.departure_later));
-            }
-            default -> {
-            }
+        if (row instanceof Row.Header header) {
+            ((TextView) view).setText(header.title());
+        } else if (row instanceof Row.Departure departure) {
+            ((TextView) view.findViewById(R.id.route)).setText(departure.route());
+            ((TextView) view.findViewById(R.id.headsign)).setText(departure.headsign());
+            TextView time = view.findViewById(R.id.time);
+            time.setText(departure.time());
+            time.setTextColor(view.getContext().getColor(departure.urgent() ? R.color.departure_soon : R.color.departure_later));
         }
     }
 
