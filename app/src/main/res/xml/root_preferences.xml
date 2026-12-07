@@ -6,8 +6,8 @@
     app:title="@string/api_header">
 
     <EditTextPreference
+      app:icon="@drawable/ic_pref_key"
       app:key="subscription_key"
-      app:summary="@string/subscription_key_desc"
       app:title="@string/subscription_key"/>
 
   </PreferenceCategory>
@@ -15,18 +15,45 @@
   <PreferenceCategory
     app:title="@string/hsl_data_header">
 
-    <MultiSelectListPreference
-      android:entries="@array/stop_names"
-      android:entryValues="@array/stop_codes"
+    <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
+      app:icon="@drawable/ic_pref_bus"
+      app:searchAsset="stops.tsv"
       android:key="multi_select_stops_preference"
       android:title="@string/stops"
       app:summary="@string/stops_desc"/>
-    <MultiSelectListPreference
-      android:entries="@array/routes"
-      android:entryValues="@array/routes"
+    <com.ddnsgeek.ilinpetar.hsltimetable.ui.SearchableMultiSelectPreference
+      app:icon="@drawable/ic_pref_route"
+      app:searchAsset="routes.txt"
       android:key="multi_select_routes_preference"
       android:title="@string/routes"
       app:summary="@string/routes_desc"/>
+
+  </PreferenceCategory>
+
+  <PreferenceCategory
+    app:title="@string/appearance_header">
+
+    <ListPreference
+      app:defaultValue="system"
+      app:dialogTitle="@string/theme"
+      app:entries="@array/theme_entries"
+      app:entryValues="@array/theme_values"
+      app:icon="@drawable/ic_pref_theme"
+      app:key="theme"
+      app:title="@string/theme"
+      app:useSimpleSummaryProvider="true"/>
+
+  </PreferenceCategory>
+
+  <PreferenceCategory
+    app:title="@string/notifications_header">
+
+    <SwitchPreferenceCompat
+      app:defaultValue="false"
+      app:icon="@drawable/ic_pref_notifications"
+      app:key="background_updates"
+      app:summary="@string/background_updates_desc"
+      app:title="@string/background_updates"/>
 
   </PreferenceCategory>
 </PreferenceScreen>
