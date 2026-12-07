@@ -5,40 +5,52 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
-import android.view.ViewGroup;
-import android.widget.CheckBox;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.ddnsgeek.ilinpetar.hsltimetable.R;
+import com.ddnsgeek.ilinpetar.hsltimetable.data.ChoiceList;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
- * Multi-select preference whose dialog has a "type to filter" box. Stores a Set of strings, the
- * same format as MultiSelectListPreference, so existing saved selections keep working.
+ * Multi-select preference whose dialog has a "type to filter" box. The choices come from an
+ * asset file (see {@link ChoiceList}); the selection is stored as a Set of strings, the same
+ * format as MultiSelectListPreference.
  */
 public class SearchableMultiSelectPreference extends Preference {
 
-    private final CharSequence[] entries;
-    private final CharSequence[] values;
+    private final String assetName;
     private final CharSequence baseSummary;
+    private ChoiceList choices;
     private Set<String> selected = new HashSet<>();
 
     public SearchableMultiSelectPreference(@NonNull Context context, AttributeSet attrs) {
         super(context, attrs);
         var a = context.obtainStyledAttributes(attrs, R.styleable.SearchableMultiSelectPreference);
-        entries = a.getTextArray(R.styleable.SearchableMultiSelectPreference_searchEntries);
-        values = a.getTextArray(R.styleable.SearchableMultiSelectPreference_searchEntryValues);
+        assetName = a.getString(R.styleable.SearchableMultiSelectPreference_searchAsset);
         a.recycle();
         baseSummary = getSummary();
+    }
+
+    // loaded on first use so settings only pay for the asset when a list is shown or summarised
+    private ChoiceList choices() {
+        if (choices == null) {
+            try (var stream = getContext().getAssets().open(assetName)) {
+                choices = ChoiceList.parse(stream);
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot read asset " + assetName, e);
+            }
+        }
+        return choices;
     }
 
     @Override
@@ -52,10 +64,11 @@ public class SearchableMultiSelectPreference extends Preference {
             setSummary(baseSummary);
             return;
         }
+        var all = choices();
         var labels = new ArrayList<String>();
-        for (int i = 0; i < values.length; i++) {
-            if (selected.contains(values[i].toString())) {
-                labels.add(entries[i].toString());
+        for (int i = 0; i < all.size(); i++) {
+            if (selected.contains(all.value(i))) {
+                labels.add(all.label(i));
             }
         }
         setSummary(String.join(", ", labels));
@@ -68,7 +81,7 @@ public class SearchableMultiSelectPreference extends Preference {
         EditText search = view.findViewById(R.id.searchInput);
         TextView count = view.findViewById(R.id.selectedCount);
         RecyclerView list = view.findViewById(R.id.list);
-        var adapter = new ChoiceAdapter(working, count);
+        var adapter = new SearchableChoiceAdapter(getContext(), choices(), working, count);
         list.setLayoutManager(new LinearLayoutManager(getContext()));
         list.setAdapter(adapter);
         adapter.filter("");
@@ -102,103 +115,11 @@ public class SearchableMultiSelectPreference extends Preference {
             .create();
         dialog.setOnShowListener(d -> {
             // keep the dialog open when clearing
-            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> adapter.clearAll());
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> adapter.clearAll());
             search.requestFocus();
         });
-        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
-            | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+            | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.show();
-    }
-
-    private class ChoiceAdapter extends RecyclerView.Adapter<ChoiceAdapter.Holder> {
-
-        private final Set<String> working;
-        private final TextView countView;
-        private final String[] lowerEntries = new String[entries.length];
-        private int[] visible = new int[0];
-
-        ChoiceAdapter(Set<String> working, TextView countView) {
-            this.working = working;
-            this.countView = countView;
-            for (int i = 0; i < entries.length; i++) {
-                lowerEntries[i] = entries[i].toString().toLowerCase(Locale.ROOT);
-            }
-        }
-
-        void filter(String query) {
-            var q = query.trim().toLowerCase(Locale.ROOT);
-            var matches = new ArrayList<Integer>();
-            for (int i = 0; i < lowerEntries.length; i++) {
-                if (q.isEmpty() || lowerEntries[i].contains(q)) {
-                    matches.add(i);
-                }
-            }
-            // selected items first so they are easy to find and untick
-            List<Integer> ordered = new ArrayList<>(matches.size());
-            for (int i : matches) {
-                if (working.contains(values[i].toString())) {
-                    ordered.add(i);
-                }
-            }
-            for (int i : matches) {
-                if (!working.contains(values[i].toString())) {
-                    ordered.add(i);
-                }
-            }
-            visible = ordered.stream().mapToInt(Integer::intValue).toArray();
-            notifyDataSetChanged();
-            updateCount();
-        }
-
-        void clearAll() {
-            working.clear();
-            notifyDataSetChanged();
-            updateCount();
-        }
-
-        private void updateCount() {
-            countView.setText(working.isEmpty()
-                ? getContext().getString(R.string.none_selected)
-                : getContext().getString(R.string.selected_count, working.size()));
-        }
-
-        @NonNull
-        @Override
-        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new Holder((CheckBox) LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_searchable_choice, parent, false));
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull Holder holder, int position) {
-            var index = visible[position];
-            var value = values[index].toString();
-            holder.box.setOnCheckedChangeListener(null);
-            holder.box.setText(entries[index]);
-            holder.box.setChecked(working.contains(value));
-            holder.box.setOnCheckedChangeListener((b, checked) -> {
-                if (checked) {
-                    working.add(value);
-                } else {
-                    working.remove(value);
-                }
-                updateCount();
-            });
-        }
-
-        @Override
-        public int getItemCount() {
-            return visible.length;
-        }
-
-        class Holder extends RecyclerView.ViewHolder {
-
-            final CheckBox box;
-
-            Holder(CheckBox box) {
-                super(box);
-                this.box = box;
-            }
-        }
     }
 }
