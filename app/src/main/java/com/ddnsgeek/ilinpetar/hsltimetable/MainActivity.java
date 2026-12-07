@@ -4,13 +4,14 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.AboutFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.HomeFragment;
 import com.ddnsgeek.ilinpetar.hsltimetable.ui.SettingsFragment;
@@ -18,6 +19,13 @@ import com.ddnsgeek.ilinpetar.hsltimetable.service.DepartureUpdateService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
+
+    private static final String TAG_HOME = "home";
+    private static final String TAG_SETTINGS = "settings";
+    private static final String TAG_ABOUT = "about";
+    private static final String STATE_TAB = "tab";
+
+    private int currentTab = R.id.btnHome;
 
     private final androidx.activity.result.ActivityResultLauncher<String> notificationPermission =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -45,13 +53,7 @@ public class MainActivity extends AppCompatActivity {
 
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
         bottomNavigationView.setOnItemSelectedListener(item -> {
-            if (R.id.btnHome == item.getItemId()) {
-                setCurrentFragment(new HomeFragment());
-            } else if (R.id.btnSettings == item.getItemId()) {
-                setCurrentFragment(new SettingsFragment());
-            } else if (R.id.btnAbout == item.getItemId()) {
-                setCurrentFragment(new AboutFragment());
-            }
+            selectTab(item.getItemId());
             return true;
         });
         bottomNavigationView.setOnItemReselectedListener(item -> {
@@ -63,18 +65,59 @@ public class MainActivity extends AppCompatActivity {
             DepartureUpdateService.start(this);
         }
 
-        // on a fresh start show home (or settings on first run); after recreation the
-        // FragmentManager restores the previous fragment itself
         if (savedInstanceState == null) {
-            var firstRun = !prefs.hasAnySetting();
-            setCurrentFragment(firstRun ? new SettingsFragment() : new HomeFragment());
+            // all tabs live in the activity from the start and are shown/hidden, so switching
+            // tabs doesn't recreate them (Home keeps its list and scroll position)
+            getSupportFragmentManager().beginTransaction()
+                .setReorderingAllowed(true)
+                .add(R.id.fragmentPlaceholder, new HomeFragment(), TAG_HOME)
+                .add(R.id.fragmentPlaceholder, new SettingsFragment(), TAG_SETTINGS)
+                .add(R.id.fragmentPlaceholder, new AboutFragment(), TAG_ABOUT)
+                .commitNow();
+            // open settings on first run
+            currentTab = prefs.hasAnySetting() ? R.id.btnHome : R.id.btnSettings;
+        } else {
+            currentTab = savedInstanceState.getInt(STATE_TAB, R.id.btnHome);
         }
+        selectTab(currentTab);
+        bottomNavigationView.setSelectedItemId(currentTab);
     }
 
-    private void setCurrentFragment(Fragment fragment) {
-        getSupportFragmentManager()
-            .beginTransaction()
-            .replace(R.id.fragmentPlaceholder, fragment)
-            .commit();
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, currentTab);
+    }
+
+    private static String tagFor(int menuId) {
+        if (menuId == R.id.btnSettings) {
+            return TAG_SETTINGS;
+        }
+        return menuId == R.id.btnAbout ? TAG_ABOUT : TAG_HOME;
+    }
+
+    /**
+     * Shows one tab and hides the others. Hidden tabs are capped at CREATED so Home stops its
+     * refresh loop (it runs from onStart/onStop) while another tab is showing.
+     */
+    private void selectTab(int menuId) {
+        currentTab = menuId;
+        var visibleTag = tagFor(menuId);
+        var fragmentManager = getSupportFragmentManager();
+        var transaction = fragmentManager.beginTransaction().setReorderingAllowed(true);
+        for (var tag : new String[]{TAG_HOME, TAG_SETTINGS, TAG_ABOUT}) {
+            var fragment = fragmentManager.findFragmentByTag(tag);
+            if (fragment == null) {
+                continue;
+            }
+            var visible = tag.equals(visibleTag);
+            if (visible) {
+                transaction.show(fragment);
+            } else {
+                transaction.hide(fragment);
+            }
+            transaction.setMaxLifecycle(fragment, visible ? Lifecycle.State.RESUMED : Lifecycle.State.CREATED);
+        }
+        transaction.commit();
     }
 }
